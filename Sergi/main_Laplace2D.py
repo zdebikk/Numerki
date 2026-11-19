@@ -31,7 +31,7 @@ degree = 2
 referenceElement = defineRefElement(elementType, degree)
 
 # Creation of the mesh
-nx = 2; ny = nx; h = max(domain[1]-domain[0],domain[3]-domain[2])/nx; # Number of elements in each direction and element size 
+nx = 5; ny = nx; h = max(domain[1]-domain[0],domain[3]-domain[2])/nx; # Number of elements in each direction and element size 
 print('Number of elements',np.array([nx,ny]))
 X,T = UniformRectangleMesh(domain,nx,ny,referenceElement)
 

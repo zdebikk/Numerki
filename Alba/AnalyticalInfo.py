@@ -6,6 +6,7 @@ def initial_Cond_2D(x):
      return 16
 
 def boundary_Cg(x):
+     # return 30*(1+np.sin(np.pi*(x-0.5))) + 16
      return 116 - (300/(x+3))
 
 def initial_CondConv(x):
