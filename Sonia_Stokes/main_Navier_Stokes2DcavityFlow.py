@@ -72,5 +72,5 @@ if do_plot==1:
     plt.show()
 
 C=computeCmatrixNavierStokesSparse(sol,X,T,Xp.shape[0],referenceElementStokes)
-K=A+C
+ANS=A+C
 
