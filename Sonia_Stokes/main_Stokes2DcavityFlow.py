@@ -1,6 +1,6 @@
 import numpy as np
 from scipy.sparse import diags
-from analyticalInfoStokes import * 
+from analyticalInfoCavityFlowStokes import * 
 from PlottingFunctions import *
 from ReferenceElement import *
 from ErrorComputation import *
@@ -47,7 +47,7 @@ nodes_Bottom = np.where(abs(X[:,1]-y1)<tol)[0]
 nodes_Top = np.where(abs(X[:,1]-y2)<tol)[0]
 nodesDir = np.unique(np.block([nodes_Left,nodes_Right,nodes_Bottom,nodes_Top]))
 nOfNodes=X.shape[0]
-dofDir=np.hstack((nodesDir,nodesDir+nOfNodes,nodesDir[0]+2*nOfNodes)) #velocity at all boundary, pressure at 1st node of the boundary
+dofDir=np.hstack((nodesDir,nodesDir+nOfNodes,nodesDir[0]+2*nOfNodes)) #velocity at all boundary, pressure at 1st node of the boundary because otherwise the system has no unique solution - we can add a constant to the pressure field and the velocity field is not affected, thus lets just anchor it somwhere.
 uDx,uDy,pD = exactSolStokes(X[nodesDir,:])
 valDir=np.hstack((uDx,uDy,pD[0])); valDir.shape = (len(valDir),1)
 

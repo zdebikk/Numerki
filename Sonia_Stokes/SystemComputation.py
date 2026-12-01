@@ -6,7 +6,7 @@ from matplotlib import cm
 import matplotlib.tri as mtri
 #from analyticalInfo2 import *
 from analyticalInfo import *
-from analyticalInfoStokes import *
+from analyticalInfoCavityFlowStokes import *
 
 def findSolution_SystemReduction(K,f,nodesDir,valDir):
     nOfNodes = K.shape[0]
