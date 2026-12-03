@@ -19,11 +19,11 @@ do_plot = 1
 
 # Problem definition 
 domain = np.array([0,1,0,1])
-viscosity=2
+viscosity=0.0005
 
 # Stokes reference element and computational mesh
 referenceElementStokes=defineRefElementStokesQ2Q1()
-nx = 16; ny = nx; print('Number of elements',np.array([nx,ny]))
+nx = 40; ny = nx; print('Number of elements',np.array([nx,ny]))
 #X,T,Xp,Tp = UniformRectangleMeshStokesQ1Q2(domain,nx,ny)
 X,T,Xp,Tp = CavityFlowMeshStokesQ1Q2(domain,nx,ny)
 if do_plot == 1:
@@ -71,6 +71,75 @@ if do_plot==1:
     plt.title('Stream lines')
     plt.show()
 
-C=computeCmatrixNavierStokesSparse(sol,X,T,Xp.shape[0],referenceElementStokes)
-ANS=A+C
+# 0) loooking at the convergence with streamlines
+Tboundary = boundaryConnectivityQ2Q1(X, T, Xp, Tp)   # compute once, before the loop
 
+def streamFunction(s):
+    ux = s[:nOfNodes]; uy = s[nOfNodes:2*nOfNodes]
+    return np.ravel(computeStreamFunction(ux, uy, X, T, Tboundary, referenceElementStokes))
+
+phis = [streamFunction(sol)]          # iteration 0 = Stokes solution
+
+
+# 1) Stokes solution = initial guess
+sol = findSolutionSparse_SystemReduction(A, b, dofDir, valDir)
+
+tol = 0.5e-8
+maxIter = 50
+increments = []
+
+for k in range(maxIter):
+    # 2) convection matrix with the advecting velocity frozen at the current iterate
+    C = computeCmatrixNavierStokesSparse(sol, X, T, Xp.shape[0], referenceElementStokes)
+    # 3) linear (Oseen) solve with the same boundary conditions
+    solNew = findSolutionSparse_SystemReduction(A + C, b, dofDir, valDir)
+    # 4) convergence check
+    inc = np.max(np.abs(solNew - sol))
+    increments.append(inc)
+    sol = solNew
+    phis.append(streamFunction(sol))  # store streamlines of this iterate
+    print(f'iter {k+1}: |dx|_inf = {inc:.3e}')
+    if inc < tol:
+        break
+
+# 5) convergence plot
+plt.plot(range(1, len(increments)+1), np.log10(increments), '*-')
+plt.xlabel('Iterations'); plt.ylabel('log10 |Δx|∞'); plt.show()
+
+
+
+
+# Plot a few iterations with the same contour levels
+tri = mtri.Triangulation(X[:, 0], X[:, 1])
+levels = np.linspace(phis[-1].min(), phis[-1].max(), 30)
+show = sorted(set([0, 1, 2, 3, len(phis)//2, len(phis) - 1]))
+
+fig, axes = plt.subplots(2, 3, figsize=(13, 8))
+for ax, k in zip(axes.flat, show):
+    ax.tricontour(tri, phis[k], levels=levels, colors='b', linewidths=0.7)
+    ax.set_aspect('equal')
+    ax.set_title('Stokes (iter 0)' if k == 0 else f'Picard iter {k}')
+plt.tight_layout(); plt.show()
+
+
+
+# the vortices in corners
+phi = phis[-1] if 'phis' in dir() else streamFunction(sol)
+phi = phi - np.mean(phi[nodesDir])            # put the wall at about 0
+s = np.sign(phi[np.argmax(np.abs(phi))])
+m = s*phi                                     # main vortex > 0, eddies < 0
+
+main_levels = np.linspace(0, m.max(), 20)[1:]                      # 19 lines in the main vortex
+eddy_levels = -np.geomspace(abs(m.min()), abs(m.min())*1e-3, 12)   # 12 lines, log-spaced
+
+fig, axes = plt.subplots(1, 3, figsize=(15, 5))
+views = [((0, 1), (0, 1), 'whole cavity'),
+         ((0, 0.25), (0, 0.25), 'bottom-left'),
+         ((0.7, 1), (0, 0.3), 'bottom-right')]
+for ax, (xl, yl, title) in zip(axes, views):
+    ax.tricontour(tri, m, levels=main_levels, colors='b', linewidths=0.6)
+    if m.min() < 0:
+        ax.tricontour(tri, m, levels=eddy_levels, colors='r', linewidths=0.6)
+    ax.tricontour(tri, m, levels=[0], colors='k', linewidths=1.2)   # separating streamline
+    ax.set_xlim(xl); ax.set_ylim(yl); ax.set_aspect('equal'); ax.set_title(title)
+plt.tight_layout(); plt.show()
